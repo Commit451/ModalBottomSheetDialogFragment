@@ -2,8 +2,8 @@ import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
 import com.vanniktech.maven.publish.SonatypeHost
 
 plugins {
-    id("com.android.library")
-    id("com.vanniktech.maven.publish")
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.vanniktech.maven.publish)
 }
 
 group = findProperty("GROUP") as String
@@ -34,9 +34,9 @@ android {
 }
 
 dependencies {
-    api("androidx.activity:activity-ktx:1.10.1")
-    api("androidx.recyclerview:recyclerview:1.4.0")
-    api("com.google.android.material:material:1.13.0")
+    api(libs.activity.ktx)
+    api(libs.recyclerview)
+    api(libs.material)
 }
 
 mavenPublishing {
