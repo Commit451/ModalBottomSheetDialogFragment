@@ -4,23 +4,47 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Configure JDK
-        uses: actions/setup-java@v4
+      - name: Install compiler JDK
+        id: compiler-jdk
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: zulu
           java-version: '17'
+
+      - name: Configure Gradle JDK
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: zulu
+          java-version: '25'
           cache: gradle
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Validate Gradle Wrapper
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v6.4.1
 
-      - name: Build
-        run: ./gradlew build
+      - name: Build, test, lint and package
+        run: >-
+          ./gradlew clean build :app:bundleRelease
+          :app:lintRelease :modalbottomsheetdialogfragment:lintRelease
+          --warning-mode all
+          -Dorg.gradle.java.installations.paths="${{ steps.compiler-jdk.outputs.path }},${JAVA_HOME}"
+
+      - name: Check local Maven publication
+        run: >-
+          ./gradlew :modalbottomsheetdialogfragment:publishToMavenLocal
+          --warning-mode all --no-configuration-cache
+          -Dmaven.repo.local="${RUNNER_TEMP}/maven-repository"
+          -Dorg.gradle.java.installations.paths="${{ steps.compiler-jdk.outputs.path }},${JAVA_HOME}"
